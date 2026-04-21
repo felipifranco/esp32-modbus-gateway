@@ -52,7 +52,8 @@ void setup() {
   MBclient->begin(modbusSerial, 1);
   for (uint8_t i = 1; i < 248; i++)
   {
-    MBbridge.attachServer(i, i, ANY_FUNCTION_CODE, MBclient);
+    MBbridge.attachServer(i, i, READ_HOLD_REGISTER, MBclient); // FC03
+    MBbridge.addFunctionCode(i, READ_FILE_RECORD);             // FC14
   }  
   MBbridge.start(config.getTcpPort(), 10, config.getTcpTimeout());
   dbgln("[modbus] finished");
