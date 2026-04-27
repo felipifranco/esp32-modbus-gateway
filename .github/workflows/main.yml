@@ -1,38 +1,53 @@
 name: PlatformIO CI
 
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/cache@v3
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
         with:
           path: |
             ~/.cache/pip
             ~/.platformio/.cache
           key: ${{ runner.os }}-pio
-      - uses: actions/setup-python@v4
+
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: "3.9"
+
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
 
-      - name: Build PlatformIO Project
+      - name: Build release firmware
         run: pio run -e esp32release
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v3
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: image
+          name: firmware-release
           path: .pio/build/esp32release/firmware.bin
-          
-      - name: Build PlatformIO Project
+
+      - name: Build debug firmware
         run: pio run -e esp32debug
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v3
+
+      - name: Upload debug artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: debug
+          name: firmware-debug
           path: .pio/build/esp32debug/firmware.bin
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${GITHUB_REF_NAME}" .pio/build/esp32release/firmware.bin --generate-notes --latest
